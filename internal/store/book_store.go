@@ -36,7 +36,7 @@ func (s *store) GetAll() ([]*model.Book, error) {
 	var books []*model.Book
 
 	for rows.Next() {
-		var b *model.Book
+		b := &model.Book{}
 
 		if err := rows.Scan(&b.ID, &b.Title, &b.Author); err != nil {
 			return nil, err
