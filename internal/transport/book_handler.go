@@ -3,7 +3,8 @@ package transport
 import (
 	"encoding/json"
 	"net/http"
-
+	"strconv"
+	"strings"
 	"github.com/JuanTobonV/book_system_golang/internal/model"
 	"github.com/JuanTobonV/book_system_golang/internal/service"
 )
@@ -53,5 +54,62 @@ func (h *BookHandler) HandleBooks(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		
+	}
+}
+
+func (h *BookHandler) HandlerBookById(w http.ResponseWriter, r *http.Request){
+	
+	idStr := strings.TrimPrefix(r.URL.Path, "/books/")
+
+	id, err := strconv.Atoi(idStr)
+
+	if err != nil {
+		http.Error(w, "No id found", http.StatusBadRequest)
+	}
+	
+	switch r.Method {
+	case http.MethodGet:
+		book, err := h.service.GetBookById(id)
+
+		if err != nil {
+			http.Error(w, "No lo encontramos", http.StatusNotFound)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(book)
+
+	case http.MethodPut:
+		var book model.Book
+		if err := json.NewDecoder(r.Body).Decode(&book); err != nil { //Agarra el body del request y lo decodifica a un libro
+			http.Error(w, "input invalido", http.StatusBadRequest)
+			return
+		} 
+
+		updated, err := h.service.UpdateBook(id, book) 
+
+		if err != nil {
+			http.Error(w, err.Error(),http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(updated)
+
+	case http.MethodDelete:
+		err := h.service.RemoveBook(id)
+
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+
+
+
 	}
 }
